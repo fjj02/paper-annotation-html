@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>论文双栏批注</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#12283f; --navy-deep:#0f1e30;
+    --paper:#faf7ef; --line:#e0d9c8;
+    --ink:#23211c; --ink-soft:#5c574d;
+    --hl-claim:#ffe79a; --hl-term:#f8c4bd; --hl-evidence:#bcdcf5;
+    --hl-concede:#c9e7c6; --hl-method:#ded3f2;
+    --trans-bg:#f0ece2; --note-bg:#fbf8f0; --note-edge:#b08d57;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font-family:"IBM Plex Sans","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px;}
+
+  /* ---------- 顶部导航栏 ---------- */
+  .topbar{background:linear-gradient(180deg,#17334f,var(--navy));color:#fff;padding:34px 0 22px;}
+  .kicker{margin:0 0 10px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#8fb0cc;}
+  .topbar h1{margin:0;font-family:Lora,"Songti SC",serif;font-weight:600;
+             font-size:clamp(23px,3vw,35px);line-height:1.32;}
+  .meta{margin:12px 0 0;font-size:13.5px;color:#a9c0d4;}
+  .legend{display:flex;flex-wrap:wrap;gap:20px;margin-top:24px;padding-top:16px;
+          border-top:1px solid rgba(255,255,255,.14);font-size:13px;color:#cfe0ee;}
+  .legend span{display:inline-flex;align-items:center;}
+  .legend i{width:12px;height:12px;border-radius:3px;margin-right:7px;display:inline-block;}
+
+  /* ---------- 章节导航 ---------- */
+  .sectionnav{position:sticky;top:0;z-index:20;background:rgba(250,247,239,.95);
+              backdrop-filter:blur(8px);border-bottom:1px solid var(--line);}
+  .sectionnav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;}
+  .sectionnav a{white-space:nowrap;font-size:13px;color:var(--ink-soft);text-decoration:none;
+                padding:6px 12px;border-radius:999px;}
+  .sectionnav a:hover{background:#efe9db;color:var(--navy);}
+
+  /* ---------- 主体 ---------- */
+  main .wrap{padding:34px 28px 8px;}
+  section.paper-section{padding:0 0 8px;}
+  h2{font-family:Lora,"Songti SC",serif;font-size:22px;font-weight:600;color:var(--navy);
+     margin:44px 0 4px;padding-bottom:10px;border-bottom:2px solid var(--navy);}
+  h2 .num{color:#b08d57;margin-right:8px;}
+
+  .row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:56px;
+       padding:28px 0;border-bottom:1px solid var(--line);}
+  .row:last-child{border-bottom:none;}
+
+  p.en{margin:0;font-family:Lora,Georgia,"Songti SC",serif;font-size:17px;line-height:1.82;}
+  .en-rule{height:1px;background:var(--line);margin:16px 0 14px;}
+
+  /* 五类高亮：荧光笔压边效果 */
+  .hl-claim{background-image:linear-gradient(180deg,transparent 56%,var(--hl-claim) 56%);padding:0 2px;}
+  .hl-term{background-image:linear-gradient(180deg,transparent 56%,var(--hl-term) 56%);padding:0 2px;}
+  .hl-evidence{background-image:linear-gradient(180deg,transparent 56%,var(--hl-evidence) 56%);padding:0 2px;}
+  .hl-concede{background-image:linear-gradient(180deg,transparent 56%,var(--hl-concede) 56%);padding:0 2px;}
+  .hl-method{background-image:linear-gradient(180deg,transparent 56%,var(--hl-method) 56%);padding:0 2px;}
+
+  .trans{background:var(--trans-bg);border-left:3px solid #b9ab8a;padding:15px 18px;
+         font-family:"Songti SC","Noto Serif SC",serif;font-size:15.5px;line-height:1.95;color:#33302a;}
+  .trans p{margin:0;}
+  .trans p+p{margin-top:9px;}
+
+  /* ---------- 图与表 ---------- */
+  .figure-wide{margin:24px 0 6px;grid-column:1 / -1;}
+  .figure-wide img{display:block;width:100%;height:auto;border:1px solid var(--line);
+                   border-radius:4px;background:#fff;}
+  figcaption{margin-top:10px;padding-left:12px;border-left:3px solid var(--line);
+             font-size:13px;line-height:1.72;color:#5c574d;}
+  figcaption .cap-en{display:block;font-family:Lora,Georgia,serif;font-size:12.5px;color:#6b665b;}
+  figcaption .cap-zh{display:block;margin-top:5px;font-family:"Songti SC","Noto Serif SC",serif;}
+
+  .tbl-wrap{overflow-x:auto;margin:20px 0;grid-column:1 / -1;}
+  table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.65;}
+  table.tbl th{background:var(--navy);color:#fff;font-weight:500;text-align:left;
+               padding:9px 12px;white-space:nowrap;}
+  table.tbl td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+  table.tbl tr:nth-child(even) td{background:#f5f0e4;}
+  table.tbl caption{caption-side:top;text-align:left;font-size:12.5px;color:#6b665b;
+                    padding-bottom:7px;font-family:"Songti SC","Noto Serif SC",serif;}
+
+  /* ---------- 右栏批注卡 ---------- */
+  .note{align-self:start;background:var(--note-bg);border-left:3px solid var(--note-edge);
+        padding:16px 18px;border-radius:0 6px 6px 0;}
+  .note-item{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;
+             font-size:13.5px;line-height:1.78;color:#4a453c;margin-bottom:12px;}
+  .note-item:last-child{margin-bottom:0;}
+  .note-k{font-size:11.5px;letter-spacing:.06em;color:#8a6f3f;background:#f0e6cf;
+          padding:2px 7px;border-radius:4px;white-space:nowrap;margin-top:1px;}
+
+  /* ---------- 底部论证总览 ---------- */
+  .overview{margin-top:64px;background:var(--navy-deep);color:#e8eff6;padding:52px 0 64px;}
+  .overview h2{color:#fff;border-bottom:1px solid rgba(255,255,255,.2);font-size:20px;margin-top:0;}
+  .chain{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:22px 0 36px;}
+  .chain .step{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);
+               border-radius:8px;padding:10px 14px;font-size:13.5px;line-height:1.6;max-width:230px;}
+  .chain .step b{display:block;font-size:11px;letter-spacing:.12em;color:#8fb0cc;
+                 font-weight:500;margin-bottom:5px;}
+  .chain .arrow{color:#6f93b3;font-size:16px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .gcard{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+         border-radius:10px;padding:18px;}
+  .gcard h3{margin:0 0 9px;font-size:12px;letter-spacing:.12em;color:#8fb0cc;font-weight:600;}
+  .gcard p{margin:0;font-size:14.5px;line-height:1.85;color:#dbe6ef;}
+
+  @media (max-width:900px){
+    .wrap{padding:0 20px;}
+    .topbar{padding:26px 0 18px;}
+    main .wrap{padding:22px 20px 8px;}
+    h2{font-size:19px;margin-top:34px;}
+    .row{grid-template-columns:1fr;gap:20px;padding:22px 0;}
+    .note{border-radius:0 6px 6px 0;}
+    .grid3{grid-template-columns:1fr;}
+    .overview{padding:36px 0 44px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部：论文名 + 课程信息 + 五色图例 ===== -->
+<header class="topbar">
+  <div class="wrap">
+    <p class="kicker">课程 / 期刊信息（例：生物多样性保护 · 文献精读 Week 6）</p>
+    <h1>论文标题（英文原名 + 可选中文副题）</h1>
+    <p class="meta">作者 · 年份 · 期刊卷期 · DOI</p>
+    <div class="legend">
+      <span><i style="background:#ffe79a"></i>核心论点</span>
+      <span><i style="background:#f8c4bd"></i>关键概念</span>
+      <span><i style="background:#bcdcf5"></i>实证证据</span>
+      <span><i style="background:#c9e7c6"></i>让步 / 反驳</span>
+      <span><i style="background:#ded3f2"></i>方法论</span>
+    </div>
+  </div>
+</header>
+
+<!-- ===== 章节导航：id 必须与 section 对应 ===== -->
+<nav class="sectionnav">
+  <div class="wrap">
+    <a href="#s1">1 引言</a>
+    <a href="#s2">2 方法</a>
+    <a href="#s3">3 结果</a>
+    <a href="#s4">4 讨论</a>
+    <a href="#s5">5 结论</a>
+  </div>
+</nav>
+
+<main>
+  <div class="wrap">
+
+    <!-- 复制一个 section = 一个章节；每个 .row = 一个原文段落 -->
+
+    <!--
+      图：放在该图首次被引用的段落之前，全宽；图注双语，英文原图注不改写
+      <figure class="figure-wide">
+        <img src="figures/fig1.png" alt="Fig. 1 的简短描述">
+        <figcaption>
+          <span class="cap-en">Fig. 1. 原文图注照抄。</span>
+          <span class="cap-zh">图 1｜中文译注。</span>
+        </figcaption>
+      </figure>
+
+      表：Markdown 里排好行列再转 <table>，窄屏靠 .tbl-wrap 横向滚动
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <caption>表 1｜中文表题</caption>
+          <thead><tr><th>列一</th><th>列二</th></tr></thead>
+          <tbody><tr><td>值</td><td>值</td></tr></tbody>
+        </table>
+      </div>
+    -->
+
+    <section class="paper-section" id="s1">
+      <h2><span class="num">1</span>Introduction</h2>
+
+      <!-- ---------- 段落 1 ---------- -->
+      <div class="row">
+        <div class="col-left">
+          <p class="en">Understanding how threatened plant species persist in human-modified landscapes is central to conservation planning (<span class="hl-term">in-situ conservation</span>). <span class="hl-claim">We argue that population persistence depends less on patch size than on the connectivity of the surrounding matrix.</span></p>
+          <div class="en-rule"></div>
+          <div class="trans">
+            <p>理解受威胁植物如何在人为改造的景观中存续，是保护规划的核心议题。本文认为，种群能否存续，与其说取决于斑块面积，不如说取决于周边基质的连通性。</p>
+          </div>
+        </div>
+        <aside class="note">
+          <div class="note-item"><span class="note-k">段落功能</span><span>引出问题</span></div>
+          <div class="note-item"><span class="note-k">逻辑角色</span><span>把"面积决定存续"的通行假设替换为本文命题，为后文以连通性为自变量铺路；此段之后，全文的检验对象已经确定。</span></div>
+          <div class="note-item"><span class="note-k">技巧/漏洞</span><span>用 less … than 构造二分对比，读起来像已排除面积的作用，但此时并无证据；实质是把待验证的结论提前写成了前提。</span></div>
+        </aside>
+      </div>
+
+      <!-- ---------- 段落 2 ---------- -->
+      <div class="row">
+        <div class="col-left">
+          <p class="en"><span class="hl-method">We surveyed 42 forest patches along a connectivity gradient in the Lanxi Basin between 2019 and 2021</span>, recording <span class="hl-evidence">18,400 individuals of 37 target species</span>. <span class="hl-evidence">Species richness rose by 2.1 species per unit of connectivity (p &lt; 0.001)</span>, whereas patch area showed <span class="hl-concede">no significant effect once connectivity was controlled</span>.</p>
+          <div class="en-rule"></div>
+          <div class="trans">
+            <p>2019 至 2021 年，我们在兰溪流域沿连通性梯度调查了 42 个森林斑块，共记录 37 个目标物种的 18,400 株个体。物种丰富度随连通性每提高一个单位上升 2.1 种（p &lt; 0.001）；而在控制连通性后，斑块面积未表现出显著作用。</p>
+          </div>
+        </div>
+        <aside class="note">
+          <div class="note-item"><span class="note-k">段落功能</span><span>提供证据</span></div>
+          <div class="note-item"><span class="note-k">逻辑角色</span><span>正面检验第一段的命题：以连通性为预测变量、面积为对照变量，使"面积不重要"从修辞变成统计结论。</span></div>
+          <div class="note-item"><span class="note-k">技巧/漏洞</span><span>空间梯度调查属于相关设计，无法排除采集压力等未测因子；42 个斑块的空间自相关如何处理未交代，会直接影响 p 值的可信度。</span></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 继续复制 <section> 直到全文结束 -->
+  </div>
+</main>
+
+<!-- ===== 底部：论证结构总览 ===== -->
+<section class="overview">
+  <div class="wrap">
+    <h2>论证结构总览</h2>
+    <div class="chain">
+      <div class="step"><b>问题</b>这个命题成立吗？</div>
+      <span class="arrow">→</span>
+      <div class="step"><b>论点</b>核心主张（锚点 #s1）</div>
+      <span class="arrow">→</span>
+      <div class="step"><b>证据</b>数据与实验（锚点 #s3）</div>
+      <span class="arrow">→</span>
+      <div class="step"><b>反驳</b>对异议的回应（锚点 #s4）</div>
+      <span class="arrow">→</span>
+      <div class="step"><b>结论</b>限定条件下的结论（锚点 #s5）</div>
+    </div>
+    <div class="grid3">
+      <div class="gcard">
+        <h3>核心主张（一句话）</h3>
+        <p>研究对象 + 核心发现 + 限定条件，控制在 40 字内。</p>
+      </div>
+      <div class="gcard">
+        <h3>论证最强处</h3>
+        <p>指向具体段落：哪一步证据与主张咬合得最紧，为什么难以反驳。</p>
+      </div>
+      <div class="gcard">
+        <h3>论证最弱处</h3>
+        <p>指向具体段落：缺哪类证据或哪个推断跳步，补什么才能堵住。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
